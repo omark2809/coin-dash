@@ -8,6 +8,7 @@ class CoinDash extends Phaser.Scene {
     const c = COIN_DASH;
     const level = c.difficulties[difficulty];
     this.score = 0;
+    this.highScore = loadHighScore();
     this.finished = false;
     this.shieldUntil = 0;
     this.powerup = null;
@@ -93,7 +94,7 @@ class CoinDash extends Phaser.Scene {
     const level = COIN_DASH.difficulties[difficulty];
     const shield = Math.max(0, Math.ceil((this.shieldUntil - this.time.now) / 1000));
     this.player.setStrokeStyle(shield > 0 ? 3 : 0, COIN_DASH.colors.shield);
-    this.hud.setText(`Coins: ${this.score}   ${level.name}   Time: ${seconds}s`
+    this.hud.setText(`Coins: ${this.score}   Best: ${this.highScore}   ${level.name}   Time: ${seconds}s`
       + (shield > 0 ? `   Shield: ${shield}s` : ''));
     if (seconds === 0) this.finish('Time is up!');
   }
@@ -103,9 +104,15 @@ class CoinDash extends Phaser.Scene {
     this.finished = true;
     this.physics.pause();
     const c = COIN_DASH;
+    const isNewHighScore = this.score > this.highScore;
+    if (isNewHighScore) {
+      this.highScore = this.score;
+      saveHighScore(this.highScore);
+    }
     this.add.rectangle(c.width / 2, c.height / 2, 460, 150, 0x0a1120, 0.95);
+    const newHighScoreLine = isNewHighScore ? '\nNew high score!' : '';
     this.add.text(c.width / 2, c.height / 2,
-      `${reason}\n${this.score} coins collected\nPress R to try again`,
+      `${reason}\n${this.score} coins collected${newHighScoreLine}\nPress R to try again`,
       { font: '24px monospace', color: '#ffffff', align: 'center', lineSpacing: 12 }
     ).setOrigin(0.5);
   }
