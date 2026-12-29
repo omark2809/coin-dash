@@ -9,6 +9,8 @@ class CoinDash extends Phaser.Scene {
     const level = c.difficulties[difficulty];
     this.score = 0;
     this.finished = false;
+    this.shieldUntil = 0;
+    this.powerup = null;
     this.deadline = this.time.now + c.roundSeconds * 1000;
     this.physics.world.setBounds(0, 44, c.width, c.height - 44);
     this.add.grid(c.width / 2, c.height / 2, c.width, c.height, 40, 40,
@@ -34,7 +36,11 @@ class CoinDash extends Phaser.Scene {
       this.score++;
       this.placeCoin();
     });
-    this.physics.add.overlap(this.player, this.drones, () => this.finish('A drone caught you!'));
+    this.physics.add.overlap(this.player, this.drones, () => {
+      if (this.time.now < this.shieldUntil) return;
+      this.finish('A drone caught you!');
+    });
+    this.time.addEvent({ delay: c.shieldInterval * 1000, loop: true, callback: () => this.spawnPowerup() });
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys('W,A,S,D,R');
     this.input.keyboard.on('keydown-R', () => this.scene.restart());
@@ -58,6 +64,23 @@ class CoinDash extends Phaser.Scene {
     this.coin.body.reset(x, y);
   }
 
+  spawnPowerup() {
+    const c = COIN_DASH;
+    if (this.finished || this.powerup) return;
+    let x, y;
+    do {
+      x = Phaser.Math.Between(25, c.width - 25);
+      y = Phaser.Math.Between(70, c.height - 25);
+    } while (Phaser.Math.Distance.Between(x, y, this.player.x, this.player.y) < 60);
+    this.powerup = this.add.rectangle(x, y, 14, 14, c.colors.shield).setAngle(45);
+    this.physics.add.existing(this.powerup);
+    this.physics.add.overlap(this.player, this.powerup, () => {
+      this.shieldUntil = this.time.now + c.shieldDuration * 1000;
+      this.powerup.destroy();
+      this.powerup = null;
+    });
+  }
+
   update() {
     if (this.finished) return;
     const dx = Number(this.cursors.right.isDown || this.keys.D.isDown)
@@ -68,7 +91,10 @@ class CoinDash extends Phaser.Scene {
     this.player.body.setVelocity(direction.x, direction.y);
     const seconds = Math.max(0, Math.ceil((this.deadline - this.time.now) / 1000));
     const level = COIN_DASH.difficulties[difficulty];
-    this.hud.setText(`Coins: ${this.score}   ${level.name}   Time: ${seconds}s`);
+    const shield = Math.max(0, Math.ceil((this.shieldUntil - this.time.now) / 1000));
+    this.player.setStrokeStyle(shield > 0 ? 3 : 0, COIN_DASH.colors.shield);
+    this.hud.setText(`Coins: ${this.score}   ${level.name}   Time: ${seconds}s`
+      + (shield > 0 ? `   Shield: ${shield}s` : ''));
     if (seconds === 0) this.finish('Time is up!');
   }
 

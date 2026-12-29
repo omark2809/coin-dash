@@ -11,5 +11,7 @@ window.COIN_DASH = {
     2: { name: 'Normal', droneCount: 3, droneSpeed: 105 },
     3: { name: 'Hard', droneCount: 5, droneSpeed: 150 }
   },
-  colors: { background: 0x101c31, player: 0x71e8ce, coin: 0xffd166, drone: 0xff657a }
+  shieldInterval: 10,
+  shieldDuration: 5,
+  colors: { background: 0x101c31, player: 0x71e8ce, coin: 0xffd166, drone: 0xff657a, shield: 0x4cc9f0 }
 };
