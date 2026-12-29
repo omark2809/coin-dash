@@ -1,5 +1,7 @@
 # Coin Dash — Lab 3 starter
 
+_Lab 3 working repository (solo, no partner)._
+
 Collect coins, avoid drones, and survive a 45-second round. Move with arrow keys or WASD;
 press R to restart. This is deliberately small so you can add features during the lab.
 
