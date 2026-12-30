@@ -1,5 +1,22 @@
 /* global Phaser, COIN_DASH */
 let difficulty = 2;
+const HIGH_SCORE_KEY = 'coinDash.highScore';
+
+function loadHighScore() {
+  try {
+    return Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function saveHighScore(value) {
+  try {
+    localStorage.setItem(HIGH_SCORE_KEY, String(value));
+  } catch (e) {
+    // storage unavailable; ignore
+  }
+}
 
 class CoinDash extends Phaser.Scene {
   constructor() { super('CoinDash'); }
@@ -51,6 +68,33 @@ class CoinDash extends Phaser.Scene {
         this.scene.restart();
       });
     });
+    this.paused = false;
+    this.pauseText = null;
+    this.input.keyboard.on('keydown-P', () => this.togglePause());
+    this.input.keyboard.on('keydown-ESC', () => this.togglePause());
+  }
+
+  togglePause() {
+    if (this.finished) return;
+    this.paused = !this.paused;
+    if (this.paused) {
+      this.pauseStart = this.time.now;
+      this.physics.pause();
+      this.time.paused = true; // freeze power-up spawn timer too
+      const c = COIN_DASH;
+      this.pauseText = this.add.text(c.width / 2, c.height / 2,
+        'PAUSED - press P to resume',
+        { font: '24px monospace', color: '#ffffff', align: 'center' }
+      ).setOrigin(0.5);
+    } else {
+      const pausedFor = this.time.now - this.pauseStart;
+      this.deadline += pausedFor;
+      this.shieldUntil += pausedFor; // shield does not drain while paused
+      this.time.paused = false;
+      this.physics.resume();
+      this.pauseText.destroy();
+      this.pauseText = null;
+    }
   }
 
   placeCoin() {
@@ -83,7 +127,7 @@ class CoinDash extends Phaser.Scene {
   }
 
   update() {
-    if (this.finished) return;
+    if (this.finished || this.paused) return;
     const dx = Number(this.cursors.right.isDown || this.keys.D.isDown)
       - Number(this.cursors.left.isDown || this.keys.A.isDown);
     const dy = Number(this.cursors.down.isDown || this.keys.S.isDown)
